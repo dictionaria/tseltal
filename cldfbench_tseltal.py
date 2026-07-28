@@ -1,5 +1,7 @@
 from collections import ChainMap
+import mimetypes
 import pathlib
+import copy
 import re
 
 from pybtex.database import parse_string
@@ -8,7 +10,41 @@ from pydictionaria import sfm2cldf
 
 from cldfbench import CLDFSpec, Dataset as BaseDataset
 
+MEDIA = '21644187'
+
 EID_PATTERN = re.compile('(?P<eid>TSE[0-9]+)')
+
+
+def iter_media(media, catalog, checksums):
+    checksums = {(r['objid'], r['fname']): r['md5'] for r in checksums}
+
+    for m in media:
+        m = dict(m)
+        comps = m['Download_URL'].unsplit().split('/')
+        objid, fname = comps[-2:]
+        fname = pathlib.Path(fname)
+        ext = mimetypes.guess_extension(m['Media_Type'])
+        assert ext in {'.jpg'}, ext
+        m.update(
+            ID=checksums[objid, fname.name],
+            Name=f"{checksums[objid, fname.name]}{ext}",
+            Download_URL=f'https://zenodo.org/records/{MEDIA}/files/media.zip',
+            Path_In_Zip=f'media/{objid[:7]}/{objid}/{fname.name}',
+        )
+        yield m
+        if fname.suffix.lower() in ('.jpg', '.png'):
+            for derived in ['web.jpg', 'thumbnail.jpg']:
+                if checksums[objid, derived] == 'd41d8cd98f00b204e9800998ecf8427e':
+                    # Empty images for whatever reason.
+                    continue
+                d = copy.copy(m)
+                d.update(
+                    ID=checksums[objid, derived],
+                    Name=f"{checksums[objid, derived]}.jpg",
+                    Path_In_Zip=f'media/{objid[:7]}/{objid}/{derived}')
+                yield d
+        else:
+            raise ValueError(fname)
 
 
 def reorganize(sfm):
@@ -92,15 +128,8 @@ class Dataset(BaseDataset):
 
         examples = sfm2cldf.load_examples(self.raw_dir / 'examples.sfm')
 
-        if (self.raw_dir / 'sources.bib').exists():
-            sources = parse_string(self.raw_dir.read('sources.bib'), 'bibtex')
-        else:
-            sources = None
-
-        if (self.etc_dir / 'cdstar.json').exists():
-            media_catalog = self.etc_dir.read_json('cdstar.json')
-        else:
-            media_catalog = {}
+        sources = parse_string(self.raw_dir.read('sources.bib'), 'bibtex')
+        media_catalog = self.etc_dir.read_json('cdstar.json')
 
         # preprocessing
 
@@ -122,6 +151,8 @@ class Dataset(BaseDataset):
                 cldf_log=cldf_log)
 
             # good place for some post-processing
+            media = list(
+                iter_media(media, media_catalog, self.etc_dir.read_csv('md5sums.csv', dicts=True)))
 
             # cldf schema
 
