@@ -8,6 +8,9 @@
     "dc:bibliographicCitation": "Polian, Gilles. 2020. Tseltal-Spanish multidialectal dictionary. Dictionaria 10. 1-8109 (Available online at https://dictionaria.clld.org/contributions/tseltal)",
     "dc:conformsTo": "http://cldf.clld.org/v1.0/terms.rdf#Dictionary",
     "dc:creator": "Gilles Polian",
+    "dc:hasPart": [
+        "https://doi.org/10.5281/zenodo.24897580"
+    ],
     "dc:identifier": "https://dictionaria.clld.org/contributions/tseltal",
     "dc:license": "https://creativecommons.org/licenses/by/4.0/",
     "dc:source": "sources.bib",
@@ -17,13 +20,13 @@
         {
             "rdf:about": "https://github.com/dictionaria/tseltal",
             "rdf:type": "prov:Entity",
-            "dc:created": "v1.2-2-g4a89420",
+            "dc:created": "v1.3",
             "dc:title": "Repository"
         },
         {
             "rdf:about": "https://github.com/glottolog/glottolog",
             "rdf:type": "prov:Entity",
-            "dc:created": "v5.3",
+            "dc:created": "v5.4-9-gf625d5581f3",
             "dc:title": "Glottolog"
         }
     ],
@@ -478,7 +481,7 @@
         },
         {
             "dc:conformsTo": "http://cldf.clld.org/v1.0/terms.rdf#MediaTable",
-            "dc:extent": 946,
+            "dc:extent": 974,
             "tableSchema": {
                 "columns": [
                     {
@@ -529,11 +532,26 @@
                         "name": "Language_ID"
                     },
                     {
+                        "propertyUrl": "http://cldf.clld.org/v1.0/terms.rdf#mediaReference",
+                        "name": "Main_Entry"
+                    },
+                    {
                         "datatype": "integer",
                         "name": "size"
                     }
                 ],
                 "foreignKeys": [
+                    {
+                        "columnReference": [
+                            "Main_Entry"
+                        ],
+                        "reference": {
+                            "resource": "media.csv",
+                            "columnReference": [
+                                "ID"
+                            ]
+                        }
+                    },
                     {
                         "columnReference": [
                             "Language_ID"
